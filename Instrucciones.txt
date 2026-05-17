@@ -1,0 +1,54 @@
+
+##  GUÍA DE CONTROLES 
+
+El simulador inicia automáticamente en modo **PAUSED (Pausado)** para permitirte configurar el tablero antes de comenzar la reproducción.
+
+###  Controles del Teclado
+.
+* **`ESPACIO` (Pausar / Comenzar):** Congela o reanuda la simulación. Al presionar *Play*, las células comenzarán a reproducirse y a cambiar de color en cada turno.
+* **`C` (Clear / Limpiar):** Mata todas las células del tablero al instante, dejando la pantalla completamente negra. Ideal para empezar a dibujar desde cero.
+* **`R` (Random / Aleatorio):** Llena el tablero con una combinación aleatoria nueva de células vivas y muertas, asignando un color de inicio.
+* **`+` (Más velocidad):** Incrementa la velocidad de la simulación en 2 FPS (Fotogramas por Segundo) hasta un máximo de 30 FPS.
+* **`-` (Menos velocidad):** Disminuye la velocidad en 2 FPS hasta un mínimo de 2 FPS (ideal para analizar los cambios paso a paso).
+
+### Inyección de Estructuras Icónicas (Comandos Rápidos)
+
+Puedes presionar estas teclas en cualquier momento (se recomienda con el juego pausado) para instanciar objetos famosos en el tablero:
+
+* **Tecla `G` (Glider / Planeador):** Genera la mítica nave espacial de 5 células en la esquina superior izquierda. Al darle *Play*, verás cómo se desplaza infinitamente en diagonal.
+* **Tecla `H` (Gosper Glider Gun / Cañón de Planeadores):** Genera la megaestructura estática descubierta por Bill Gosper. Al reanudar el juego, esta oscilará y creará/disparará un nuevo Glider de color cada ciertos ciclos, demostrando el crecimiento infinito.
+
+###  Controles del Mouse (Editor de Mapas)
+
+* **Clic Izquierdo (Mantener y arrastrar):** Actúa como un pincel para **dibujar células vivas** en la cuadrícula.
+* **Clic Derecho (Mantener y arrastrar):** Actúa como un borrador para **matar células** y devolverlas al fondo negro.
+
+---
+
+## . EXPLICACIÓN TÉCNICA DEL CÓDIGO (ARQUITECTURA)
+
+El proyecto está diseñado bajo una arquitectura modular limpia dividida en 3 archivos independientes para facilitar su mantenimiento y legibilidad.
+
+### A. Módulo de Datos (`configuracion.py`)
+
+Este archivo centraliza todas las variables globales del sistema. Define la resolución de la ventana ($800 \times 650$ píxeles), asignando los $50$ píxeles inferiores para la interfaz gráfica (UI). También calcula de manera automática cuántas **filas y columnas** caben en la pantalla según el tamaño del bloque establecido ($20$ píxeles).
+
+### B. Módulo Lógico (`tablero.py`)
+
+Este archivo contiene las matemáticas del autómata celular. No sabe nada sobre gráficos ni Pygame, solo procesa matrices de ceros (`0`) y unos (`1`).
+
+1. **Conteo de Vecinos Toroidal:** La función `contar_vecinos` utiliza el operador matemático de residuo o módulo (`%`). Esto crea un universo "donas" o toroidal: si una célula se sale por el borde derecho, sus vecinos se cuentan en el borde izquierdo.
+2. **Las Reglas de Oro:** La función `siguiente_generacion` aplica los tres pilares de Conway de forma simultánea en una matriz espejo para no alterar el cálculo en tiempo real:
+* *Supervivencia:* Una celda viva con 2 o 3 vecinos vivos sigue viva.
+* *Muerte:* Una celda viva con menos de 2 (soledad) o más de 3 (sobrepoblación) se convierte en `0`.
+* *Nacimiento:* Una celda muerta con exactamente 3 vecinos vivos se convierte en `1`.
+
+
+
+### C. Módulo de Renderizado y Control (`main.py`)
+
+Es el motor principal del programa. Se encarga de abrir la ventana de Pygame, capturar las interacciones del teclado/mouse y ejecutar el bucle principal (`while ejecutando`).
+
+* **Mecánica de Color Dinámica:** Cada vez que el tablero sufre una modificación de estado (una nueva generación), el bucle llama a `generar_color_vibrante()`, el cual escoge valores independientes de Red, Green y Blue entre $60$ y $255$ (evitando tonos oscuros para que no se confundan con el fondo). Este color se aplica instantáneamente a todos los `1` de la matriz.
+* **Dibujo de Bloques:** Para lograr el efecto "Tetris", cada celda viva ejecuta un doble dibujo: un rectángulo relleno con el color del turno actual, y un borde de 1 píxel de grosor color negro absoluto `(0, 0, 0)` que separa los bloques contiguos.
+* **Barra de Estado UI:** La función `dibujar_interfaz` toma datos dinámicos (`generacion`, contador de células vivas usando `sum()`, estado de pausa y velocidad actual) y los plasma en la sección inferior usando tipografía digital retro mediante mapas de bits.
