@@ -5,7 +5,7 @@ import random
 import configuracion as config
 import tablero as logica
 
-# Inicialización de Pygame
+# Inicialización de Pygame.
 pygame.init()
 pantalla = pygame.display.set_mode((config.ANCHO_VENTANA, config.ALTO_VENTANA))
 pygame.display.set_caption("Game of Life: Tetris Color Edition")
